@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#14213d">
+  <title>ED · Encargos Docentes</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <section class="welcome" id="boas-vindas" aria-labelledby="welcome-title" hidden>
+    <div class="welcome-inner">
+      <h1 id="welcome-title" class="wordmark"><span class="wordmark-sigla">ED</span><span class="wordmark-nome">Encargos Docentes</span></h1>
+      <form class="login-card" id="login-form" novalidate hidden>
+        <h2>Entrar</h2>
+        <div class="field"><label for="login-usuario">Usuário</label><input id="login-usuario" name="usuario" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
+        <div class="field"><label for="login-senha">Senha</label><input id="login-senha" name="senha" type="password" autocomplete="current-password" required></div>
+        <p class="form-error" id="login-error" role="alert" hidden></p>
+        <button class="button primary login-submit" type="submit">Entrar</button>
+      </form>
+      <form class="login-card" id="setup-form" novalidate hidden>
+        <h2>Criar administrador</h2>
+        <div class="field"><label for="setup-nome">Nome</label><input id="setup-nome" name="nome" type="text" maxlength="120" autocomplete="name" required></div>
+        <div class="field"><label for="setup-usuario">Usuário</label><input id="setup-usuario" name="usuario" type="text" maxlength="30" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
+        <div class="field-pair">
+          <div class="field"><label for="setup-senha">Senha</label><input id="setup-senha" name="senha" type="password" autocomplete="new-password" required></div>
+          <div class="field"><label for="setup-confirmar">Confirmar senha</label><input id="setup-confirmar" name="confirmar" type="password" autocomplete="new-password" required></div>
+        </div>
+        <p class="form-error" id="setup-error" role="alert" hidden></p>
+        <button class="button primary login-submit" type="submit">Criar e entrar</button>
+      </form>
+      <form class="login-card" id="troca-form" novalidate hidden>
+        <h2>Defina sua senha</h2>
+        <p class="login-note">Você entrou com uma senha provisória. Escolha uma senha nova para continuar.</p>
+        <div class="field" id="troca-usuario-campo"><label for="troca-usuario">Usuário para entrar</label><input id="troca-usuario" name="usuario" type="text" maxlength="30" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
+        <div class="field" id="troca-nome-campo"><label for="troca-nome">Nome que aparece no topo</label><input id="troca-nome" name="nome" type="text" maxlength="120" autocomplete="name"></div>
+        <div class="field" id="troca-senhaAtual-campo"><label for="troca-senhaAtual">Senha provisória</label><input id="troca-senhaAtual" name="senhaAtual" type="password" autocomplete="current-password"></div>
+        <div class="field-pair">
+          <div class="field"><label for="troca-novaSenha">Senha nova</label><input id="troca-novaSenha" name="novaSenha" type="password" autocomplete="new-password"></div>
+          <div class="field"><label for="troca-confirmar">Confirmar senha</label><input id="troca-confirmar" name="confirmar" type="password" autocomplete="new-password"></div>
+        </div>
+        <p class="form-error" id="troca-error" role="alert" hidden></p>
+        <button class="button primary login-submit" type="submit">Salvar e entrar</button>
+        <button class="text-button troca-sair" type="button" id="troca-sair">Sair</button>
+      </form>
+    </div>
+  </section>
+
+  <header class="header" id="app-header" hidden>
+    <div class="header-inner">
+      <div class="brand"><span class="site-name">ED<span class="site-full">Encargos Docentes</span></span><button class="help-button" type="button" id="help-button" aria-haspopup="dialog" aria-controls="help-dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6"/><path d="M12 17h.01"/></svg><span>Ajuda</span></button></div>
+      <nav aria-label="Menu principal"><a href="#cadastro" data-view="cadastro" aria-current="page">Cadastro</a><a href="#painel" data-view="painel">Painel</a><a href="#visitantes" data-view="visitantes">Visitantes</a></nav>
+      <div class="user-box"><button class="user-name" type="button" id="user-name" aria-haspopup="dialog" aria-controls="conta-dialog" title="Minha conta"><svg class="user-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/></svg><span class="user-label" id="user-label"></span></button><span class="role-badge" id="user-role"></span><button class="logout-button" type="button" id="logout-button">Sair</button></div>
+    </div>
+  </header>
+
+  <main class="main" id="cadastro" hidden>
+    <h1 class="screen-reader">Cadastro</h1>
+    <div class="cadastro-grid">
+      <div class="stack">
+        <section class="panel" id="secao-encargos" aria-labelledby="encargos-title">
+          <div class="section-heading">
+            <div class="section-title"><h2 id="encargos-title">Encargos</h2><span class="count" id="encargos-count">0</span></div>
+            <button class="button primary" type="button" data-action="new" data-kind="encargos">Novo encargo</button>
+          </div>
+          <div class="tools">
+            <label class="screen-reader" for="encargos-search">Pesquisar encargos</label>
+            <input id="encargos-search" type="search" autocomplete="off" placeholder="Buscar encargo">
+            <label class="screen-reader" for="encargos-filter">Filtrar encargos por uso</label>
+            <select id="encargos-filter">
+              <option value="todos">Todos os encargos</option>
+              <option value="vigente">Com atribuição vigente</option>
+              <option value="sem">Sem atribuição vigente</option>
+            </select>
+          </div>
+          <div class="inline-form" id="encargos-form-wrap" hidden>
+            <form id="encargos-form" novalidate>
+              <div class="form-top"><h3 id="encargos-form-title">Novo encargo</h3><button type="button" class="text-button" data-action="cancel" data-kind="encargos">Fechar</button></div>
+              <div class="form-grid">
+                <div class="field"><label for="encargos-nome">Nome</label><input id="encargos-nome" name="nome" type="text" maxlength="120" required autocomplete="off"></div>
+                <div class="field"><label for="encargos-peso">Peso</label><input id="encargos-peso" name="peso" type="text" inputmode="decimal" maxlength="6" required autocomplete="off" placeholder="1,5"></div>
+              </div>
+              <p class="form-error" id="encargos-error" role="alert" hidden></p>
+              <div class="form-actions"><button type="button" class="button secondary" data-action="cancel" data-kind="encargos">Cancelar</button><button type="submit" class="button primary">Salvar</button></div>
+            </form>
+          </div>
+          <div class="table-wrap"><table class="data-table"><thead id="encargos-head"></thead><tbody id="encargos-list" aria-live="polite"></tbody></table></div>
+          <div class="list-footer" id="encargos-footer">0 registros</div>
+        </section>
+
+        <section class="panel" id="secao-docentes" aria-labelledby="docentes-title">
+          <div class="section-heading">
+            <div class="section-title"><h2 id="docentes-title">Docentes</h2><span class="count" id="docentes-count">0</span></div>
+            <button class="button primary" type="button" data-action="new" data-kind="docentes">Novo docente</button>
+          </div>
+          <div class="tools">
+            <label class="screen-reader" for="docentes-search">Pesquisar docentes</label>
+            <input id="docentes-search" type="search" autocomplete="off" placeholder="Buscar nome ou SIAPE">
+            <label class="screen-reader" for="docentes-filter">Filtrar docentes por colegiado</label>
+            <select id="docentes-filter"><option value="todos">Todos os colegiados</option></select>
+          </div>
+          <div class="inline-form" id="docentes-form-wrap" hidden>
+            <form id="docentes-form" novalidate>
+              <div class="form-top"><h3 id="docentes-form-title">Novo docente</h3><button type="button" class="text-button" data-action="cancel" data-kind="docentes">Fechar</button></div>
+              <div class="form-grid">
+                <div class="field"><label for="docentes-nome">Nome</label><input id="docentes-nome" name="nome" type="text" maxlength="120" required autocomplete="off"></div>
+                <div class="field"><label for="docentes-siape">SIAPE</label><input id="docentes-siape" name="siape" type="text" inputmode="numeric" maxlength="7" required autocomplete="off" placeholder="7 dígitos"></div>
+                <div class="field"><label for="docentes-colegiado">Colegiado</label><input id="docentes-colegiado" name="colegiado" type="text" maxlength="120" required autocomplete="off"></div>
+              </div>
+              <p class="form-error" id="docentes-error" role="alert" hidden></p>
+              <div class="form-actions"><button type="button" class="button secondary" data-action="cancel" data-kind="docentes">Cancelar</button><button type="submit" class="button primary">Salvar</button></div>
+            </form>
+          </div>
+          <div class="table-wrap"><table class="data-table"><thead id="docentes-head"></thead><tbody id="docentes-list" aria-live="polite"></tbody></table></div>
+          <div class="list-footer" id="docentes-footer">0 registros</div>
+        </section>
+      </div>
+
+      <section class="panel" id="secao-atribuicoes" aria-labelledby="atribuicoes-title">
+        <div class="section-heading">
+          <div class="section-title"><h2 id="atribuicoes-title">Atribuições</h2><span class="count" id="atribuicoes-count">0</span></div>
+          <button class="button primary" type="button" data-action="new" data-kind="atribuicoes">Atribuir encargo</button>
+        </div>
+        <div class="tools">
+          <label class="screen-reader" for="atribuicoes-search">Pesquisar atribuições</label>
+          <input id="atribuicoes-search" type="search" autocomplete="off" placeholder="Buscar docente, encargo ou portaria">
+          <label class="screen-reader" for="atribuicoes-filter">Filtrar atribuições por docente</label>
+          <select id="atribuicoes-filter"><option value="todos">Todos os docentes</option></select>
+        </div>
+        <div class="inline-form" id="atribuicoes-form-wrap" hidden>
+          <form id="atribuicoes-form" novalidate>
+            <div class="form-top"><h3 id="atribuicoes-form-title">Nova atribuição</h3><button type="button" class="text-button" data-action="cancel" data-kind="atribuicoes">Fechar</button></div>
+            <div class="form-grid">
+              <div class="field span-3"><label for="atribuicoes-docenteId">Docente</label><select id="atribuicoes-docenteId" name="docenteId" required><option value="">Selecione o docente</option></select></div>
+              <div class="field span-3"><label for="atribuicoes-encargoId">Encargo</label><select id="atribuicoes-encargoId" name="encargoId" required><option value="">Selecione o encargo</option></select></div>
+              <div class="field span-2"><label for="atribuicoes-portaria">Portaria</label><input id="atribuicoes-portaria" name="portaria" type="text" maxlength="60" required autocomplete="off" placeholder="123/2026"></div>
+              <div class="field span-2"><label for="atribuicoes-inicio">Início</label><div class="date-control"><input id="atribuicoes-inicio" name="inicio" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="dd/mm/aaaa" aria-label="Início da vigência em dia mês e ano" required><button type="button" class="calendar-button" data-calendar-for="atribuicoes-inicio" aria-label="Abrir calendário de início da vigência" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="15" rx="2"/><path d="M7.5 3.5v4M16.5 3.5v4M3.5 10h17"/></svg></button></div></div>
+              <div class="field span-2"><label for="atribuicoes-fim">Fim</label><div class="date-control"><input id="atribuicoes-fim" name="fim" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="dd/mm/aaaa" aria-label="Fim da vigência em dia mês e ano" required><button type="button" class="calendar-button" data-calendar-for="atribuicoes-fim" aria-label="Abrir calendário de fim da vigência" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="15" rx="2"/><path d="M7.5 3.5v4M16.5 3.5v4M3.5 10h17"/></svg></button></div></div>
+            </div>
+            <p class="form-error" id="atribuicoes-error" role="alert" hidden></p>
+            <div class="form-actions"><button type="button" class="button secondary" data-action="cancel" data-kind="atribuicoes">Cancelar</button><button type="submit" class="button primary">Salvar</button></div>
+          </form>
+        </div>
+        <div class="table-wrap"><table class="data-table"><thead id="atribuicoes-head"></thead><tbody id="atribuicoes-list" aria-live="polite"></tbody></table></div>
+        <div class="list-footer" id="atribuicoes-footer">0 registros</div>
+      </section>
+    </div>
+  </main>
+
+  <main class="main" id="painel" hidden>
+    <h1 class="screen-reader">Painel</h1>
+    <section class="panel painel-filtros" aria-label="Filtros do painel">
+      <div class="ranking-filters">
+        <div class="filter-group">
+          <span class="filter-label" id="periodo-label">Período</span>
+          <div class="period-presets" role="group" aria-labelledby="periodo-label">
+            <button type="button" data-scope="ranking" data-period="todos" aria-pressed="true">Todo o período</button>
+            <button type="button" data-scope="ranking" data-period="ano" aria-pressed="false">Este ano</button>
+            <button type="button" data-scope="ranking" data-period="semestre" aria-pressed="false">Este semestre</button>
+            <button type="button" data-scope="ranking" data-period="12m" aria-pressed="false">Últimos 12 meses</button>
+            <button type="button" data-scope="ranking" data-period="personalizado" aria-pressed="false">Personalizado</button>
+          </div>
+        </div>
+        <div class="custom-range" id="ranking-custom-range" hidden>
+          <div class="field"><label for="ranking-inicio">De</label><div class="date-control"><input id="ranking-inicio" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="dd/mm/aaaa" aria-label="Início do período em dia mês e ano"><button type="button" class="calendar-button" data-calendar-for="ranking-inicio" aria-label="Abrir calendário de início do período" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="15" rx="2"/><path d="M7.5 3.5v4M16.5 3.5v4M3.5 10h17"/></svg></button></div></div>
+          <div class="field"><label for="ranking-fim">Até</label><div class="date-control"><input id="ranking-fim" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="dd/mm/aaaa" aria-label="Fim do período em dia mês e ano"><button type="button" class="calendar-button" data-calendar-for="ranking-fim" aria-label="Abrir calendário de fim do período" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="15" rx="2"/><path d="M7.5 3.5v4M16.5 3.5v4M3.5 10h17"/></svg></button></div></div>
+        </div>
+        <div class="field filter-colegiado"><label for="ranking-colegiado">Colegiado</label><select id="ranking-colegiado"><option value="todos">Todos os colegiados</option></select></div>
+        <p class="form-error" id="ranking-error" role="alert" hidden></p>
+      </div>
+    </section>
+    <div class="painel-grid" id="painel-grid">
+      <section class="panel" id="secao-minhas" aria-labelledby="minhas-title" hidden>
+        <div class="section-heading">
+          <div class="section-title"><h2 id="minhas-title">Minhas atribuições</h2><span class="count" id="minhas-count">0</span><span class="ranking-period" id="minhas-period">Todo o período</span></div>
+          <div class="minhas-total"><strong id="minhas-pontos">0</strong><span id="minhas-resumo">pontos</span></div>
+        </div>
+        <div class="table-wrap"><table class="data-table"><thead id="minhas-head"></thead><tbody id="minhas-list" aria-live="polite"></tbody></table></div>
+        <div class="list-footer" id="minhas-footer"></div>
+      </section>
+      <section class="panel ranking-panel" id="secao-ranking" aria-labelledby="ranking-title">
+        <div class="section-heading">
+          <div class="section-title"><h2 id="ranking-title">Ranking</h2><span class="ranking-period" id="ranking-period">Todo o período</span></div>
+          <button class="button secondary print-button" type="button" id="ranking-print"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V3.5h10V8"/><rect x="3.5" y="8" width="17" height="8.5" rx="1.5"/><path d="M7 13.5h10v7H7z"/></svg>Imprimir</button>
+        </div>
+        <p class="print-only" id="ranking-printed"></p>
+        <ol class="ranking-list" id="ranking-list" aria-live="polite" aria-label="Classificação"></ol>
+        <div class="ranking-zero" id="ranking-zero" hidden></div>
+        <div class="list-footer" id="ranking-footer"></div>
+      </section>
+    </div>
+  </main>
+
+  <main class="main" id="visitantes" hidden>
+    <h1 class="screen-reader">Visitantes</h1>
+    <div class="cadastro-grid">
+      <section class="panel" id="secao-visitantes" aria-labelledby="visitantes-title">
+        <div class="section-heading">
+          <div class="section-title"><h2 id="visitantes-title">Visitantes</h2><span class="count" id="visitantes-count">0</span></div>
+          <button class="button primary" type="button" data-action="new" data-kind="visitantes">Novo visitante</button>
+        </div>
+        <div class="tools">
+          <label class="screen-reader" for="visitantes-search">Pesquisar visitantes</label>
+          <input id="visitantes-search" type="search" autocomplete="off" placeholder="Buscar nome ou usuário">
+          <label class="screen-reader" for="visitantes-filter">Filtrar visitantes por situação</label>
+          <select id="visitantes-filter">
+            <option value="todos">Todas as situações</option>
+            <option value="ativo">Ativos</option>
+            <option value="bloqueado">Bloqueados</option>
+          </select>
+        </div>
+        <div class="inline-form" id="visitantes-form-wrap" hidden>
+          <form id="visitantes-form" novalidate>
+            <div class="form-top"><h3 id="visitantes-form-title">Novo visitante</h3><button type="button" class="text-button" data-action="cancel" data-kind="visitantes">Fechar</button></div>
+            <div class="form-grid">
+              <div class="field"><label for="visitantes-docenteId">Docente</label><select id="visitantes-docenteId" name="docenteId"><option value="">Sem vínculo</option></select></div>
+              <div class="field"><label for="visitantes-nome">Nome</label><input id="visitantes-nome" name="nome" type="text" maxlength="120" required autocomplete="off"></div>
+              <div class="field"><label for="visitantes-usuario">Usuário</label><input id="visitantes-usuario" name="usuario" type="text" maxlength="30" required autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+              <div class="field"><label for="visitantes-senha">Senha</label><div class="date-control"><input id="visitantes-senha" name="senha" type="text" maxlength="64" autocomplete="off" spellcheck="false"><button type="button" class="calendar-button" data-gen-password aria-label="Gerar senha" title="Gerar senha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20v-4h-4"/></svg></button></div></div>
+              <div class="field"><label for="visitantes-situacao">Situação</label><select id="visitantes-situacao" name="situacao"><option value="ativo">Ativo</option><option value="bloqueado">Bloqueado</option></select></div>
+            </div>
+            <p class="form-error" id="visitantes-error" role="alert" hidden></p>
+            <div class="form-actions"><button type="button" class="button secondary" data-action="cancel" data-kind="visitantes">Cancelar</button><button type="submit" class="button primary">Salvar</button></div>
+          </form>
+        </div>
+        <div class="table-wrap"><table class="data-table"><thead id="visitantes-head"></thead><tbody id="visitantes-list" aria-live="polite"></tbody></table></div>
+        <div class="list-footer" id="visitantes-footer">0 registros</div>
+      </section>
+
+      <section class="panel" id="secao-acessos" aria-labelledby="acessos-title">
+        <div class="section-heading">
+          <div class="section-title"><h2 id="acessos-title">Relatório de acessos</h2><span class="count" id="acessos-count">0</span><span class="ranking-period" id="acessos-period">Todo o período</span></div>
+          <div class="heading-actions">
+            <button class="button secondary" type="button" id="acessos-export">Exportar CSV</button>
+            <button class="button secondary print-button" type="button" id="acessos-print"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V3.5h10V8"/><rect x="3.5" y="8" width="17" height="8.5" rx="1.5"/><path d="M7 13.5h10v7H7z"/></svg>Imprimir</button>
+          </div>
+        </div>
+        <p class="print-only" id="acessos-printed"></p>
+        <div class="ranking-filters">
+          <div class="filter-group">
+            <span class="filter-label" id="acessos-periodo-label">Período</span>
+            <div class="period-presets" role="group" aria-labelledby="acessos-periodo-label">
+              <button type="button" data-scope="acessos" data-period="todos" aria-pressed="true">Todo o período</button>
+              <button type="button" data-scope="acessos" data-period="hoje" aria-pressed="false">Hoje</button>
+              <button type="button" data-scope="acessos" data-period="7d" aria-pressed="false">Últimos 7 dias</button>
+              <button type="button" data-scope="acessos" data-period="mes" aria-pressed="false">Este mês</button>
+              <button type="button" data-scope="acessos" data-period="personalizado" aria-pressed="false">Personalizado</button>
+            </div>
+          </div>
+          <div class="custom-range" id="acessos-custom-range" hidden>
+            <div class="field"><label for="acessos-inicio">De</label><div class="date-control"><input id="acessos-inicio" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="dd/mm/aaaa" aria-label="Início do período em dia mês e ano"><button type="button" class="calendar-button" data-calendar-for="acessos-inicio" aria-label="Abrir calendário de início do período" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="15" rx="2"/><path d="M7.5 3.5v4M16.5 3.5v4M3.5 10h17"/></svg></button></div></div>
+            <div class="field"><label for="acessos-fim">Até</label><div class="date-control"><input id="acessos-fim" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="dd/mm/aaaa" aria-label="Fim do período em dia mês e ano"><button type="button" class="calendar-button" data-calendar-for="acessos-fim" aria-label="Abrir calendário de fim do período" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="15" rx="2"/><path d="M7.5 3.5v4M16.5 3.5v4M3.5 10h17"/></svg></button></div></div>
+          </div>
+          <div class="field filter-colegiado"><label for="acessos-filter">Visitante</label><select id="acessos-filter"><option value="todos">Todos os visitantes</option></select></div>
+          <p class="form-error" id="acessos-error" role="alert" hidden></p>
+        </div>
+        <div class="table-wrap"><table class="data-table"><thead id="acessos-head"></thead><tbody id="acessos-list" aria-live="polite"></tbody></table></div>
+        <div class="list-footer" id="acessos-footer">0 acessos</div>
+      </section>
+    </div>
+  </main>
+
+  <dialog class="help-dialog" id="help-dialog" aria-labelledby="help-title">
+    <div class="help-head">
+      <h2 id="help-title">Manual do usuário</h2>
+      <button class="icon-button" type="button" id="help-close" aria-label="Fechar manual"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="help-scroll">
+      <nav class="help-index" aria-label="Seções do manual"><ol id="help-index"></ol></nav>
+      <div class="help-body">
+        <section id="ajuda-inicio" data-role="admin">
+          <h3>Primeiros passos</h3>
+          <p>O ED tem dois perfis. O <strong>administrador</strong> cadastra encargos, docentes e atribuições, consulta o ranking e gerencia os acessos. O <strong>visitante</strong> entra para consultar o Painel.</p>
+          <ol>
+            <li>Cadastre os encargos com seus pesos.</li>
+            <li>Cadastre os docentes.</li>
+            <li>Atribua os encargos aos docentes, informando portaria e período.</li>
+            <li>Consulte o ranking em <strong>Painel</strong>.</li>
+            <li>Crie os acessos dos docentes em <strong>Visitantes</strong>.</li>
+          </ol>
+        </section>
+        <section id="ajuda-inicio-visitante" data-role="visitante">
+          <h3>O que você encontra aqui</h3>
+          <p>O <strong>Painel</strong> mostra as suas atribuições e o ranking dos docentes. Os dados são cadastrados pelo administrador. Se algo estiver errado, fale com ele.</p>
+        </section>
+        <section id="ajuda-encargos" data-role="admin">
+          <h3>Encargos</h3>
+          <p>Um encargo é uma função que pode ser atribuída a um docente, como Coordenação de curso, e tem um peso, que é a pontuação dele no ranking.</p>
+          <ol>
+            <li>Em <strong>Cadastro</strong>, clique em <strong>Novo encargo</strong>.</li>
+            <li>Informe o nome e o peso. O peso aceita até duas casas decimais, como 1,5.</li>
+            <li>Clique em <strong>Salvar</strong>.</li>
+          </ol>
+          <p>Não é possível ter dois encargos com o mesmo nome. A coluna <strong>Vigentes</strong> mostra quantas atribuições do encargo estão em andamento hoje. Excluir um encargo exclui também as atribuições dele.</p>
+        </section>
+        <section id="ajuda-docentes" data-role="admin">
+          <h3>Docentes</h3>
+          <p>Cada docente tem nome, SIAPE e colegiado. O SIAPE tem 7 dígitos e não pode se repetir.</p>
+          <p>Clique no número da coluna <strong>Encargos</strong> para ver as atribuições daquele docente. Excluir um docente exclui as atribuições dele. O acesso de visitante do docente continua existindo, sem vínculo.</p>
+        </section>
+        <section id="ajuda-atribuicoes" data-role="admin">
+          <h3>Atribuições</h3>
+          <p>A atribuição registra que um docente exerce um encargo, por qual portaria e em qual período.</p>
+          <ol>
+            <li>Clique em <strong>Atribuir encargo</strong>.</li>
+            <li>Escolha o docente e o encargo.</li>
+            <li>Informe a portaria e as datas de início e fim. Digite as datas ou use o calendário.</li>
+            <li>Clique em <strong>Salvar</strong>.</li>
+          </ol>
+          <p>A situação é calculada pelas datas: <strong>Programado</strong> ainda não começou, <strong>Vigente</strong> está em andamento e <strong>Encerrado</strong> já terminou. O mesmo docente pode receber o mesmo encargo mais de uma vez, desde que os períodos não se sobreponham.</p>
+        </section>
+        <section id="ajuda-tabelas" data-role="admin">
+          <h3>Usando as tabelas</h3>
+          <p>Clique no título de uma coluna para ordenar por ela. Clique de novo para inverter a ordem. Use a busca e o filtro acima de cada tabela para encontrar registros. O lápis edita o registro e a lixeira exclui, sempre com confirmação.</p>
+        </section>
+        <section id="ajuda-minhas" data-role="visitante">
+          <h3>Minhas atribuições</h3>
+          <p>Mostra os encargos atribuídos a você no período escolhido, com portaria, vigência, situação e peso. No alto do quadro aparecem os seus pontos no período e a sua posição no ranking geral.</p>
+          <p>Se o quadro não aparecer, o seu acesso não está ligado a um docente. Fale com o administrador.</p>
+        </section>
+        <section id="ajuda-periodo">
+          <h3>Filtro de período</h3>
+          <p>O filtro no topo do Painel vale para tudo o que aparece abaixo dele.</p>
+          <ul>
+            <li><strong>Todo o período</strong> considera todas as atribuições.</li>
+            <li><strong>Este ano</strong> vai de 1º de janeiro a 31 de dezembro do ano atual.</li>
+            <li><strong>Este semestre</strong> vai de janeiro a junho ou de julho a dezembro.</li>
+            <li><strong>Últimos 12 meses</strong> termina hoje.</li>
+            <li><strong>Personalizado</strong> mostra os campos <strong>De</strong> e <strong>Até</strong> para você escolher as datas.</li>
+          </ul>
+          <p>Uma atribuição entra no período se estiver vigente em pelo menos um dia dele. O filtro <strong>Colegiado</strong> limita o ranking aos docentes de um colegiado.</p>
+        </section>
+        <section id="ajuda-ranking">
+          <h3>Ranking</h3>
+          <p>Os docentes são ordenados pela soma dos pesos das atribuições no período. Quem tem a mesma pontuação divide a posição e aparece com a marca <strong>empate</strong>. Docentes sem pontos ficam listados no fim.</p>
+          <p data-role="visitante">A sua linha aparece destacada com a marca <strong>você</strong>.</p>
+          <p>Clique em um docente para ver as atribuições que entraram na soma. O botão <strong>Imprimir</strong> gera uma versão do ranking para papel ou PDF.</p>
+        </section>
+        <section id="ajuda-visitantes" data-role="admin">
+          <h3>Visitantes</h3>
+          <p>Visitantes são as contas que os docentes usam para consultar o Painel.</p>
+          <ol>
+            <li>Em <strong>Visitantes</strong>, clique em <strong>Novo visitante</strong>.</li>
+            <li>Escolha o docente. Nome e usuário são preenchidos sozinhos; o usuário sugerido é o SIAPE.</li>
+            <li>Digite uma senha ou clique no botão ao lado do campo para gerar uma.</li>
+            <li>Clique em <strong>Salvar</strong> e repasse o usuário e a senha ao docente.</li>
+          </ol>
+          <p>Para trocar a senha, edite o visitante e digite a nova. Deixar o campo em branco mantém a senha atual. Um visitante <strong>Bloqueado</strong> não consegue entrar. Cada docente pode ter um só acesso, e também é possível criar contas sem docente, como a da secretaria. Excluir um visitante mantém o histórico dele no relatório.</p>
+        </section>
+        <section id="ajuda-acessos" data-role="admin">
+          <h3>Relatório de acessos</h3>
+          <p>Cada linha é uma entrada de um visitante no ED, com data e hora de entrada, saída e duração.</p>
+          <p>Quando o visitante fecha o navegador sem clicar em <strong>Sair</strong>, a saída aparece como <strong>Não registrada</strong> e a duração é estimada pela última atividade, marcada com ≈.</p>
+          <p>Filtre por período e por visitante, ou clique no número da coluna <strong>Acessos</strong> para ver os acessos de uma pessoa. <strong>Exportar CSV</strong> gera um arquivo que abre no Excel, e <strong>Imprimir</strong> gera uma versão para papel ou PDF.</p>
+        </section>
+        <section id="ajuda-conta">
+          <h3>Entrar e sair</h3>
+          <p>Entre com o usuário e a senha recebidos, de qualquer computador. Para trocar a sua senha<span data-role="admin">, o seu usuário ou o seu nome</span>, clique no seu nome no canto superior direito. Para sair, clique em <strong>Sair</strong> no canto superior direito. A sessão também termina quando o navegador é fechado ou depois de 8 horas sem uso; nesse caso, basta entrar de novo.</p>
+          <p data-role="visitante">Esqueceu a senha? Peça uma nova ao administrador.</p>
+          <p data-role="admin">Se um docente esquecer a senha, edite o visitante dele e defina uma nova. Se o administrador esquecer a própria senha, quem cuida do servidor consegue redefini-la.</p>
+        </section>
+        <section id="ajuda-dados" data-role="admin">
+          <h3>Onde ficam os dados</h3>
+          <p>Os dados ficam guardados no banco de dados do servidor do ED. Tudo o que é cadastrado aqui aparece para qualquer pessoa que entrar, de qualquer computador, de acordo com o perfil dela.</p>
+          <p>As senhas são guardadas de forma protegida: nem o administrador consegue vê-las, só definir uma nova.</p>
+        </section>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="conta-dialog" aria-labelledby="conta-title">
+    <form class="confirm-content conta-form" id="conta-form" novalidate>
+      <h2 id="conta-title">Minha conta</h2>
+      <div class="field-pair" id="conta-admin-campos">
+        <div class="field"><label for="conta-usuario">Usuário para entrar</label><input id="conta-usuario" name="usuario" type="text" maxlength="30" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
+        <div class="field"><label for="conta-nome">Nome no topo</label><input id="conta-nome" name="nome" type="text" maxlength="120" autocomplete="name"></div>
+      </div>
+      <div class="field"><label for="conta-senhaAtual">Senha atual</label><input id="conta-senhaAtual" name="senhaAtual" type="password" autocomplete="current-password"></div>
+      <div class="field-pair">
+        <div class="field"><label for="conta-novaSenha">Senha nova</label><input id="conta-novaSenha" name="novaSenha" type="password" autocomplete="new-password"></div>
+        <div class="field"><label for="conta-confirmar">Confirmar senha</label><input id="conta-confirmar" name="confirmar" type="password" autocomplete="new-password"></div>
+      </div>
+      <p class="form-error" id="conta-error" role="alert" hidden></p>
+      <div class="form-actions conta-actions"><button class="text-button conta-sair" type="button" id="conta-sair">Sair do ED</button><button class="button secondary" type="button" id="conta-cancelar">Cancelar</button><button class="button primary" type="submit">Salvar</button></div>
+    </form>
+  </dialog>
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title">
+    <div class="confirm-content">
+      <h2 id="confirm-title">Confirmação de exclusão</h2>
+      <p id="confirm-message"></p>
+      <div class="form-actions"><button id="confirm-cancel" class="button secondary" type="button">Cancelar</button><button id="confirm-yes" class="button danger" type="button">Excluir</button></div>
+    </div>
+  </dialog>
+  <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

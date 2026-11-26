@@ -1,0 +1,16 @@
+{
+  "name": "ed-encargos-docentes",
+  "version": "1.0.0",
+  "description": "ED · Encargos Docentes: cadastro de encargos, atribuições e ranking de pontuação de docentes.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning server.js",
+    "admin": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning scripts/admin.js",
+    "backup": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning scripts/backup.js",
+    "importar": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning scripts/importar.js"
+  }
+}
