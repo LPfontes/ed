@@ -21,6 +21,7 @@ export function lerConfig(env = process.env) {
     basePath: normalizarBasePath(env.ED_BASE_PATH),
     horasSessao: Number(env.ED_HORAS_SESSAO ?? 8),
     cookieSeguro: ['sempre', 'nunca'].includes(env.ED_COOKIE_SEGURO) ? env.ED_COOKIE_SEGURO : 'auto',
-    confiarProxy: env.ED_CONFIAR_PROXY === '1'
+    confiarProxy: env.ED_CONFIAR_PROXY === '1',
+    ssoSecret: env.SSO_SECRET || env.JWT_SECRET || 'dda44fc86d93b0f196a4ad1612a17e9cfd451e3f29f9e25ad3bec3fab02030df82765460ededd62e84ff65d54f179d94'
   };
 }

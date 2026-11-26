@@ -1,5 +1,5 @@
 // Senhas (scrypt), tokens de sessão e limite de tentativas de login.
-import { createHash, randomBytes, randomUUID, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomUUID, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 
 const scrypt = promisify(scryptCallback);
@@ -29,6 +29,24 @@ export const HASH_FALSO = await gerarHashSenha(randomBytes(12).toString('hex'));
 export const novoId = () => randomUUID();
 export const novoToken = () => randomBytes(32).toString('base64url');
 export const hashToken = token => createHash('sha256').update(String(token)).digest('hex');
+
+export function verificarTokenSso(token, segredo) {
+  if (!token || !segredo || typeof token !== 'string') return null;
+  const partes = token.split('.');
+  if (partes.length !== 3) return null;
+  const [header, corpo, assinatura] = partes;
+  const esperada = createHmac('sha256', segredo).update(`${header}.${corpo}`).digest('base64url');
+  const bufA = Buffer.from(assinatura);
+  const bufB = Buffer.from(esperada);
+  if (bufA.length !== bufB.length || !timingSafeEqual(bufA, bufB)) return null;
+  try {
+    const payload = JSON.parse(Buffer.from(corpo, 'base64url').toString('utf8'));
+    if (payload.exp && Math.floor(Date.now() / 1000) > payload.exp) return null;
+    return payload;
+  } catch {
+    return null;
+  }
+}
 
 export function criarLimitador({ maximo = 5, janelaMs = 15 * 60e3, bloqueioMs = 5 * 60e3 } = {}) {
   const registros = new Map();

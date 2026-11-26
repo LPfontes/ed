@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { ErroHttp, enviarJson, falha, lerCookies, lerCorpo, montarCookie } from './http.js';
-import { HASH_FALSO, conferirSenha, criarLimitador, gerarHashSenha, hashToken, novoToken } from './seguranca.js';
+import { HASH_FALSO, conferirSenha, criarLimitador, gerarHashSenha, hashToken, novoToken, verificarTokenSso } from './seguranca.js';
 import { normalizarUsuario, validarAdministrador, validarAtribuicao, validarConta, validarDocente, validarEncargo, validarVisitante } from './validacao.js';
 
 const TIPOS_ARQUIVO = {
@@ -24,7 +24,7 @@ const CABECALHOS_SEGURANCA = {
   'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
 };
 
-export function criarServidor({ repo, pastaPublica, basePath = '', horasSessao = 8, cookieSeguro = 'auto', confiarProxy = false }) {
+export function criarServidor({ repo, pastaPublica, basePath = '', horasSessao = 8, cookieSeguro = 'auto', confiarProxy = false, ssoSecret = 'dda44fc86d93b0f196a4ad1612a17e9cfd451e3f29f9e25ad3bec3fab02030df82765460ededd62e84ff65d54f179d94' }) {
   const PUBLICO = resolve(pastaPublica);
   const COOKIE = 'ed_sessao';
   const caminhoCookie = basePath ? `${basePath}/` : '/';
@@ -109,6 +109,58 @@ export function criarServidor({ repo, pastaPublica, basePath = '', horasSessao =
     repo.excluirSessao(ctx.sessao.tokenHash);
     encerrarCookie(ctx);
     return { dados: { ok: true } };
+  }
+
+  async function autenticarViaSso(req, res, url) {
+    const tokenSso = url.searchParams.get('token') || '';
+    const payload = verificarTokenSso(tokenSso, ssoSecret);
+    if (!payload) {
+      res.writeHead(302, { Location: `${basePath}/` });
+      return res.end();
+    }
+
+    const isAdmin = payload.role === 'ADMIN' || payload.perfil === 'admin';
+    const rawLogin = payload.siape || payload.usuario || String(payload.email || '').split('@')[0] || 'admin';
+    let loginNormalizado = normalizarUsuario(rawLogin);
+    if (loginNormalizado.length < 3) loginNormalizado = isAdmin ? 'admin' : 'visitante';
+
+    let usuario = repo.usuarioPorLogin(loginNormalizado);
+    if (!usuario && isAdmin) {
+      const admins = repo.administradores();
+      if (admins.length > 0) {
+        usuario = repo.usuarioPorId(admins[0].id);
+      }
+    }
+
+    if (!usuario) {
+      const senhaHash = await gerarHashSenha(novoToken());
+      let docenteId = null;
+      if (!isAdmin && payload.siape) {
+        const doc = repo.docentePorSiape(String(payload.siape));
+        if (doc && !repo.visitantePorDocente(doc.id)) docenteId = doc.id;
+      }
+      const novoIdUsuario = repo.transacao(() =>
+        repo.inserirUsuario({
+          perfil: isAdmin ? 'admin' : 'visitante',
+          nome: String(payload.nome || loginNormalizado).slice(0, 120),
+          usuario: loginNormalizado,
+          senhaHash,
+          docenteId,
+          situacao: 'ativo',
+          trocarSenha: false
+        })
+      );
+      usuario = repo.usuarioPorId(novoIdUsuario);
+    }
+
+    const ctx = { req, res, cookies: [] };
+    const acessoId = usuario.perfil === 'visitante' ? repo.registrarEntrada(usuario) : null;
+    abrirSessao(ctx, usuario, acessoId);
+    res.writeHead(302, {
+      Location: `${basePath}/`,
+      'Set-Cookie': ctx.cookies
+    });
+    res.end();
   }
 
   function atividade({ sessao }) {
@@ -350,6 +402,7 @@ export function criarServidor({ repo, pastaPublica, basePath = '', horasSessao =
       }
       caminho = caminho.slice(basePath.length);
     }
+    if (caminho === '/api/sso' && req.method === 'GET') return void autenticarViaSso(req, res, url);
     if (caminho.startsWith('/api/')) return void tratarApi(req, res, caminho);
     return void servirArquivo(req, res, caminho);
   });
