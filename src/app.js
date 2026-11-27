@@ -86,12 +86,14 @@ export function criarServidor({ repo, pastaPublica, basePath = '', horasSessao =
   }
 
   async function entrar(ctx) {
-    const login = normalizarUsuario(ctx.corpo.usuario);
+    const rawUsuario = String(ctx.corpo.usuario ?? '').trim();
+    const login = normalizarUsuario(rawUsuario);
+    const loginPrefixo = rawUsuario.includes('@') ? normalizarUsuario(rawUsuario.split('@')[0]) : login;
     const senha = String(ctx.corpo.senha ?? '');
     const chave = `${login}|${ipDe(ctx.req)}`;
     const minutos = limitador.minutosBloqueado(chave);
     if (minutos) throw falha(`Muitas tentativas. Tente de novo em ${minutos} min`, 'senha', 429);
-    const usuario = login ? repo.usuarioPorLogin(login) : null;
+    const usuario = (login && repo.usuarioPorLogin(login)) || (loginPrefixo && repo.usuarioPorLogin(loginPrefixo)) || null;
     const confere = await conferirSenha(senha, usuario?.senhaHash ?? HASH_FALSO);
     if (!usuario || !confere) {
       limitador.falhou(chave);

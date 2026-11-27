@@ -3,9 +3,41 @@
 import { abrirBanco } from './src/banco.js';
 import { criarServidor } from './src/app.js';
 import { lerConfig } from './src/config.js';
+import { gerarHashSenha } from './src/seguranca.js';
+import { normalizarUsuario } from './src/validacao.js';
 
 const config = lerConfig();
 const repo = abrirBanco(config.arquivoBanco);
+
+// Garante a sincronização do administrador padrão unificado
+await (async function garantirAdminPadrao() {
+  const adminNome = (process.env.ADMIN_NAME || 'Administrador do Sistema').trim();
+  const adminSenha = process.env.ADMIN_PASSWORD || 'admin123';
+  const adminEmail = normalizarUsuario(process.env.ADMIN_EMAIL || 'admin@spd.local');
+  const adminUser = normalizarUsuario(process.env.ADMIN_USER || 'admin');
+  const senhaHash = await gerarHashSenha(adminSenha);
+
+  for (const login of new Set([adminUser, adminEmail].filter(Boolean))) {
+    const existente = repo.usuarioPorLogin(login);
+    if (!existente) {
+      repo.inserirUsuario({
+        perfil: 'admin',
+        nome: adminNome,
+        usuario: login,
+        senhaHash,
+        situacao: 'ativo',
+        trocarSenha: false
+      });
+    } else {
+      repo.atualizarConta(existente.id, {
+        nome: adminNome,
+        usuario: login,
+        senhaHash
+      });
+    }
+  }
+})();
+
 const servidor = criarServidor({ repo, ...config });
 
 servidor.listen(config.porta, config.host, () => {
