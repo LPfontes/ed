@@ -1157,4 +1157,9 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && session && Date.now() - lastReload > 30000) recarregar();
 });
 
+const gwLink = byId('gateway-link');
+if (gwLink && !['localhost', '127.0.0.1'].includes(location.hostname)) {
+  gwLink.href = `${location.protocol}//gateway.${location.hostname.replace(/^ed\./, '')}`;
+}
+
 iniciar();
