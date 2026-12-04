@@ -6,10 +6,15 @@
   <meta name="theme-color" content="#14213d">
   <title>ED · Encargos Docentes</title>
   <link rel="stylesheet" href="styles.css">
+  <script src="pdf.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
   <section class="welcome" id="boas-vindas" aria-labelledby="welcome-title" hidden>
+    <div class="welcome-bar">
+      <span class="site-name">ED<span class="site-full">Encargos Docentes</span></span>
+      <div class="welcome-actions"><button class="help-button" type="button" id="welcome-help" aria-haspopup="dialog" aria-controls="help-dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6"/><path d="M12 17h.01"/></svg><span>Manual do usuário</span></button><a class="help-button portal-link" id="welcome-portal" href="http://localhost:4000" title="Voltar à seleção de sistemas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span>Portal Gateway</span></a></div>
+    </div>
     <div class="welcome-inner">
       <h1 id="welcome-title" class="wordmark"><span class="wordmark-sigla">ED</span><span class="wordmark-nome">Encargos Docentes</span></h1>
       <form class="login-card" id="login-form" novalidate hidden>
@@ -49,7 +54,7 @@
 
   <header class="header" id="app-header" hidden>
     <div class="header-inner">
-      <div class="brand"><span class="site-name">ED<span class="site-full">Encargos Docentes</span></span><button class="help-button" type="button" id="help-button" aria-haspopup="dialog" aria-controls="help-dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6"/><path d="M12 17h.01"/></svg><span>Ajuda</span></button><a class="help-button" id="gateway-link" href="http://localhost:4000" title="Voltar ao Portal Gateway Unificado" style="text-decoration:none"><span>Portal Gateway</span></a></div>
+      <div class="brand"><span class="site-name">ED<span class="site-full">Encargos Docentes</span></span><button class="help-button" type="button" id="help-button" aria-haspopup="dialog" aria-controls="help-dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6"/><path d="M12 17h.01"/></svg><span>Ajuda</span></button><a class="help-button portal-link" id="gateway-link" href="http://localhost:4000" title="Voltar à seleção de sistemas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span>Portal Gateway</span></a></div>
       <nav aria-label="Menu principal"><a href="#cadastro" data-view="cadastro" aria-current="page">Cadastro</a><a href="#painel" data-view="painel">Painel</a><a href="#visitantes" data-view="visitantes">Visitantes</a></nav>
       <div class="user-box"><button class="user-name" type="button" id="user-name" aria-haspopup="dialog" aria-controls="conta-dialog" title="Minha conta"><svg class="user-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/></svg><span class="user-label" id="user-label"></span></button><span class="role-badge" id="user-role"></span><button class="logout-button" type="button" id="logout-button">Sair</button></div>
     </div>
@@ -62,7 +67,7 @@
         <section class="panel" id="secao-encargos" aria-labelledby="encargos-title">
           <div class="section-heading">
             <div class="section-title"><h2 id="encargos-title">Encargos</h2><span class="count" id="encargos-count">0</span></div>
-            <button class="button primary" type="button" data-action="new" data-kind="encargos">Novo encargo</button>
+            <div class="heading-actions"><div class="download" data-report="encargos"></div><button class="button primary" type="button" data-action="new" data-kind="encargos">Novo encargo</button></div>
           </div>
           <div class="tools">
             <label class="screen-reader" for="encargos-search">Pesquisar encargos</label>
@@ -92,7 +97,7 @@
         <section class="panel" id="secao-docentes" aria-labelledby="docentes-title">
           <div class="section-heading">
             <div class="section-title"><h2 id="docentes-title">Docentes</h2><span class="count" id="docentes-count">0</span></div>
-            <button class="button primary" type="button" data-action="new" data-kind="docentes">Novo docente</button>
+            <div class="heading-actions"><div class="download" data-report="docentes"></div><button class="button primary" type="button" data-action="new" data-kind="docentes">Novo docente</button></div>
           </div>
           <div class="tools">
             <label class="screen-reader" for="docentes-search">Pesquisar docentes</label>
@@ -120,7 +125,7 @@
       <section class="panel" id="secao-atribuicoes" aria-labelledby="atribuicoes-title">
         <div class="section-heading">
           <div class="section-title"><h2 id="atribuicoes-title">Atribuições</h2><span class="count" id="atribuicoes-count">0</span></div>
-          <button class="button primary" type="button" data-action="new" data-kind="atribuicoes">Atribuir encargo</button>
+          <div class="heading-actions"><div class="download" data-report="atribuicoes"></div><button class="button primary" type="button" data-action="new" data-kind="atribuicoes">Atribuir encargo</button></div>
         </div>
         <div class="tools">
           <label class="screen-reader" for="atribuicoes-search">Pesquisar atribuições</label>
@@ -170,11 +175,23 @@
         <p class="form-error" id="ranking-error" role="alert" hidden></p>
       </div>
     </section>
+    <section class="panel resumo-panel" id="secao-resumo" aria-labelledby="resumo-nome" hidden>
+      <div class="resumo-quem">
+        <h2 id="resumo-nome"></h2>
+        <p class="resumo-meta" id="resumo-meta"></p>
+      </div>
+      <dl class="resumo-numeros">
+        <div class="resumo-destaque"><dt>Pontos no período</dt><dd id="resumo-pontos"></dd></div>
+        <div><dt>Posição geral</dt><dd id="resumo-posicao"></dd></div>
+        <div><dt>No colegiado</dt><dd id="resumo-colegiado"></dd></div>
+        <div><dt>Vigentes hoje</dt><dd id="resumo-vigentes"></dd></div>
+      </dl>
+    </section>
     <div class="painel-grid" id="painel-grid">
       <section class="panel" id="secao-minhas" aria-labelledby="minhas-title" hidden>
         <div class="section-heading">
           <div class="section-title"><h2 id="minhas-title">Minhas atribuições</h2><span class="count" id="minhas-count">0</span><span class="ranking-period" id="minhas-period">Todo o período</span></div>
-          <div class="minhas-total"><strong id="minhas-pontos">0</strong><span id="minhas-resumo">pontos</span></div>
+          <div class="download" data-report="minhas"></div>
         </div>
         <div class="table-wrap"><table class="data-table"><thead id="minhas-head"></thead><tbody id="minhas-list" aria-live="polite"></tbody></table></div>
         <div class="list-footer" id="minhas-footer"></div>
@@ -182,7 +199,7 @@
       <section class="panel ranking-panel" id="secao-ranking" aria-labelledby="ranking-title">
         <div class="section-heading">
           <div class="section-title"><h2 id="ranking-title">Ranking</h2><span class="ranking-period" id="ranking-period">Todo o período</span></div>
-          <button class="button secondary print-button" type="button" id="ranking-print"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V3.5h10V8"/><rect x="3.5" y="8" width="17" height="8.5" rx="1.5"/><path d="M7 13.5h10v7H7z"/></svg>Imprimir</button>
+          <div class="download" data-report="ranking"></div>
         </div>
         <p class="print-only" id="ranking-printed"></p>
         <ol class="ranking-list" id="ranking-list" aria-live="polite" aria-label="Classificação"></ol>
@@ -198,7 +215,7 @@
       <section class="panel" id="secao-visitantes" aria-labelledby="visitantes-title">
         <div class="section-heading">
           <div class="section-title"><h2 id="visitantes-title">Visitantes</h2><span class="count" id="visitantes-count">0</span></div>
-          <button class="button primary" type="button" data-action="new" data-kind="visitantes">Novo visitante</button>
+          <div class="heading-actions"><div class="download" data-report="visitantes"></div><button class="button primary" type="button" data-action="new" data-kind="visitantes">Novo visitante</button></div>
         </div>
         <div class="tools">
           <label class="screen-reader" for="visitantes-search">Pesquisar visitantes</label>
@@ -231,10 +248,7 @@
       <section class="panel" id="secao-acessos" aria-labelledby="acessos-title">
         <div class="section-heading">
           <div class="section-title"><h2 id="acessos-title">Relatório de acessos</h2><span class="count" id="acessos-count">0</span><span class="ranking-period" id="acessos-period">Todo o período</span></div>
-          <div class="heading-actions">
-            <button class="button secondary" type="button" id="acessos-export">Exportar CSV</button>
-            <button class="button secondary print-button" type="button" id="acessos-print"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V3.5h10V8"/><rect x="3.5" y="8" width="17" height="8.5" rx="1.5"/><path d="M7 13.5h10v7H7z"/></svg>Imprimir</button>
-          </div>
+          <div class="download" data-report="acessos"></div>
         </div>
         <p class="print-only" id="acessos-printed"></p>
         <div class="ranking-filters">
@@ -282,7 +296,7 @@
         </section>
         <section id="ajuda-inicio-visitante" data-role="visitante">
           <h3>O que você encontra aqui</h3>
-          <p>O <strong>Painel</strong> mostra as suas atribuições e o ranking dos docentes. Os dados são cadastrados pelo administrador. Se algo estiver errado, fale com ele.</p>
+          <p>O <strong>Painel</strong> mostra o seu resumo, as suas atribuições e o ranking dos docentes. Os dados são cadastrados pelo administrador. Se algo estiver errado, fale com ele.</p>
         </section>
         <section id="ajuda-encargos" data-role="admin">
           <h3>Encargos</h3>
@@ -315,9 +329,10 @@
           <p>Clique no título de uma coluna para ordenar por ela. Clique de novo para inverter a ordem. Use a busca e o filtro acima de cada tabela para encontrar registros. O lápis edita o registro e a lixeira exclui, sempre com confirmação.</p>
         </section>
         <section id="ajuda-minhas" data-role="visitante">
-          <h3>Minhas atribuições</h3>
-          <p>Mostra os encargos atribuídos a você no período escolhido, com portaria, vigência, situação e peso. No alto do quadro aparecem os seus pontos no período e a sua posição no ranking geral.</p>
-          <p>Se o quadro não aparecer, o seu acesso não está ligado a um docente. Fale com o administrador.</p>
+          <h3>Seu resumo e suas atribuições</h3>
+          <p>O resumo, no alto do Painel, mostra os seus pontos no período escolhido, a sua posição no ranking geral e no seu colegiado e quantos encargos estão vigentes hoje.</p>
+          <p><strong>Minhas atribuições</strong> lista os encargos atribuídos a você no período, com portaria, vigência, situação e peso.</p>
+          <p>Se o resumo e o quadro não aparecerem, o seu acesso não está ligado a um docente. Fale com o administrador.</p>
         </section>
         <section id="ajuda-periodo">
           <h3>Filtro de período</h3>
@@ -335,7 +350,7 @@
           <h3>Ranking</h3>
           <p>Os docentes são ordenados pela soma dos pesos das atribuições no período. Quem tem a mesma pontuação divide a posição e aparece com a marca <strong>empate</strong>. Docentes sem pontos ficam listados no fim.</p>
           <p data-role="visitante">A sua linha aparece destacada com a marca <strong>você</strong>.</p>
-          <p>Clique em um docente para ver as atribuições que entraram na soma. O botão <strong>Imprimir</strong> gera uma versão do ranking para papel ou PDF.</p>
+          <p>Clique em um docente para ver as atribuições que entraram na soma.</p>
         </section>
         <section id="ajuda-visitantes" data-role="admin">
           <h3>Visitantes</h3>
@@ -352,11 +367,22 @@
           <h3>Relatório de acessos</h3>
           <p>Cada linha é uma entrada de um visitante no ED, com data e hora de entrada, saída e duração.</p>
           <p>Quando o visitante fecha o navegador sem clicar em <strong>Sair</strong>, a saída aparece como <strong>Não registrada</strong> e a duração é estimada pela última atividade, marcada com ≈.</p>
-          <p>Filtre por período e por visitante, ou clique no número da coluna <strong>Acessos</strong> para ver os acessos de uma pessoa. <strong>Exportar CSV</strong> gera um arquivo que abre no Excel, e <strong>Imprimir</strong> gera uma versão para papel ou PDF.</p>
+          <p>Filtre por período e por visitante, ou clique no número da coluna <strong>Acessos</strong> para ver os acessos de uma pessoa.</p>
+        </section>
+        <section id="ajuda-baixar">
+          <h3>Baixar relatórios</h3>
+          <p>Clique em <strong>Baixar</strong> no quadro que você quer guardar e escolha o formato:</p>
+          <ul>
+            <li><strong>PDF</strong>, para imprimir ou enviar.</li>
+            <li><strong>Planilha (CSV)</strong>, que abre no Excel e em outros programas de planilha.</li>
+          </ul>
+          <p>O arquivo sai com o que está na tela: o período, o colegiado, a busca e os filtros escolhidos.</p>
+          <p data-role="admin">Há relatórios de encargos, docentes, atribuições, visitantes, acessos e do ranking.</p>
+          <p data-role="visitante">No quadro <strong>Minhas atribuições</strong>, o arquivo traz o seu resumo e as suas atribuições. No <strong>Ranking</strong>, traz a classificação com os encargos de cada docente.</p>
         </section>
         <section id="ajuda-conta">
           <h3>Entrar e sair</h3>
-          <p>Entre com o usuário e a senha recebidos, de qualquer computador. Para trocar a sua senha<span data-role="admin">, o seu usuário ou o seu nome</span>, clique no seu nome no canto superior direito. Para sair, clique em <strong>Sair</strong> no canto superior direito. A sessão também termina quando o navegador é fechado ou depois de 8 horas sem uso; nesse caso, basta entrar de novo.</p>
+          <p>Entre com o usuário e a senha recebidos, de qualquer computador. O botão <strong>Portal Gateway</strong>, no topo da tela de entrada e ao lado de Ajuda depois de entrar, volta à seleção de sistemas (SPD, ED e ETS). Para trocar a sua senha<span data-role="admin">, o seu usuário ou o seu nome</span>, clique no seu nome no canto superior direito. Para sair, clique em <strong>Sair</strong> no canto superior direito. A sessão também termina quando o navegador é fechado ou depois de 8 horas sem uso; nesse caso, basta entrar de novo.</p>
           <p data-role="visitante">Esqueceu a senha? Peça uma nova ao administrador.</p>
           <p data-role="admin">Se um docente esquecer a senha, edite o visitante dele e defina uma nova. Se o administrador esquecer a própria senha, quem cuida do servidor consegue redefini-la.</p>
         </section>

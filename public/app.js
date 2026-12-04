@@ -462,25 +462,34 @@ function rankItemHtml(row, max, mineId) {
   </li>`;
 }
 
+function minhasRows(docente, period) {
+  const { key, dir } = sortState.minhas;
+  const column = COLUMNS.minhas.find(col => col.key === key);
+  return linkedAtribuicoes('docentes', docente.id)
+    .filter(row => encargoOf(row) && inPeriod(row, period))
+    .sort((a, b) => dir * compareValues(column.value(a), column.value(b)) || TIEBREAK.minhas(a, b));
+}
+
+// Posição do docente no ranking (geral ou do colegiado) no período.
+function posicaoDe(docente, period, colegiado = 'todos') {
+  const rows = rankingRows(period, colegiado);
+  const row = rows.find(item => item.docente.id === docente.id);
+  return { row, total: rows.length };
+}
+
+const posicaoTexto = ({ row, total }) => row && row.total > 0 ? `${row.position}º de ${total}` : 'Sem pontos';
+
 function renderMinhas() {
   const docente = myDocente();
   byId('secao-minhas').hidden = !docente;
   byId('painel-grid').classList.toggle('with-minhas', Boolean(docente));
   if (!docente) return;
   const period = readPeriod('ranking');
-  const { key, dir } = sortState.minhas;
-  const column = COLUMNS.minhas.find(col => col.key === key);
   const todas = linkedAtribuicoes('docentes', docente.id).filter(row => encargoOf(row));
-  const rows = period.error ? [] : todas
-    .filter(row => inPeriod(row, period))
-    .sort((a, b) => dir * compareValues(column.value(a), column.value(b)) || TIEBREAK.minhas(a, b));
-  const total = rows.reduce((sum, row) => sum + pesoOf(encargoOf(row)), 0);
-  const posicao = period.error ? null : rankingRows(period).find(row => row.docente.id === docente.id);
+  const rows = period.error ? [] : minhasRows(docente, period);
   renderHead('minhas');
   byId('minhas-count').textContent = rows.length;
   byId('minhas-period').textContent = byId('ranking-period').textContent.split(', ')[0];
-  byId('minhas-pontos').textContent = numberLabel(total);
-  byId('minhas-resumo').textContent = `${isOne(total) ? 'ponto' : 'pontos'}${posicao && total > 0 ? ` · ${posicao.position}º no ranking geral` : ''}`;
   const empty = period.error ? 'Corrija o período' : todas.length ? 'Nenhuma atribuição no período' : 'Nenhuma atribuição cadastrada para você';
   byId('minhas-list').innerHTML = rows.length
     ? rows.map(row => rowHtml('minhas', row)).join('')
@@ -488,9 +497,33 @@ function renderMinhas() {
   byId('minhas-footer').textContent = `${rows.length} ${rows.length === 1 ? 'atribuição' : 'atribuições'} no período, de ${todas.length} no total`;
 }
 
+function renderResumo() {
+  const docente = myDocente();
+  byId('secao-resumo').hidden = !docente;
+  if (!docente) return;
+  const period = readPeriod('ranking');
+  byId('resumo-nome').textContent = docente.nome;
+  byId('resumo-meta').textContent = [docente.siape ? `SIAPE ${docente.siape}` : '', docente.colegiado].filter(Boolean).join(' · ');
+  const vigentes = linkedAtribuicoes('docentes', docente.id).filter(row => encargoOf(row) && statusOf(row) === 'vigente');
+  const proximoFim = vigentes.reduce((menor, row) => (!menor || row.fim < menor ? row.fim : menor), '');
+  byId('resumo-vigentes').innerHTML = `${vigentes.length}${proximoFim ? `<small>próximo fim em ${dateLabel(proximoFim)}</small>` : ''}`;
+  if (period.error) {
+    ['resumo-pontos', 'resumo-posicao', 'resumo-colegiado'].forEach(id => { byId(id).textContent = '—'; });
+  } else {
+    const total = minhasRows(docente, period).reduce((sum, row) => sum + pesoOf(encargoOf(row)), 0);
+    const geral = posicaoDe(docente, period);
+    const doColegiado = posicaoDe(docente, period, normalized(docente.colegiado));
+    byId('resumo-pontos').innerHTML = `${numberLabel(total)}<small>${isOne(total) ? 'ponto' : 'pontos'}</small>`;
+    const posicaoHtml = info => info.row && info.row.total > 0 ? `${info.row.position}º<small>de ${info.total}</small>` : '<span class="resumo-sem">Sem pontos</span>';
+    byId('resumo-posicao').innerHTML = posicaoHtml(geral);
+    byId('resumo-colegiado').innerHTML = posicaoHtml(doColegiado);
+  }
+}
+
 function renderRanking() {
   const period = updatePeriodUi('ranking');
   renderMinhas();
+  renderResumo();
   const colegiadoSelect = byId('ranking-colegiado');
   const colegiado = colegiadoSelect.value;
   const list = byId('ranking-list');
@@ -698,20 +731,172 @@ function sortBy(kind, key) {
   byId(`${kind}-head`).querySelector(`[data-sort="${key}"]`).focus();
 }
 
-function exportAcessos() {
-  const rows = filtered('acessos');
-  if (!rows.length) return notify('Nenhum acesso para exportar');
-  const cell = value => `"${String(value).replace(/"/g, '""')}"`;
-  const lines = [
-    ['Visitante', 'Usuário', 'Entrada', 'Saída', 'Duração'],
-    ...rows.map(row => [row.nome, row.usuario, dateTimeLabel(row.entrada), row.saida ? dateTimeLabel(row.saida) : 'Não registrada', durationLabel(row)])
-  ];
-  const url = URL.createObjectURL(new Blob([`﻿${lines.map(line => line.map(cell).join(';')).join('\r\n')}`], { type: 'text/csv;charset=utf-8' }));
-  const link = Object.assign(document.createElement('a'), { href: url, download: `acessos-ed-${today()}.csv` });
+/* Relatórios para baixar (PDF ou planilha CSV) com o que está na tela */
+
+const ICON_BAIXAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19.5h14"/></svg>';
+const textoNumero = value => numberLabel(value);
+const pesoTexto = row => validPeso(row?.peso) ? numberLabel(row.peso) : 'Sem peso';
+
+function filtrosDaTabela(kind) {
+  const linhas = [];
+  const filtro = byId(`${kind}-filter`);
+  const busca = byId(`${kind}-search`)?.value.trim();
+  if (filtro && filtro.value !== 'todos') linhas.push(`${kind === 'acessos' ? 'Visitante' : 'Filtro'}: ${filtro.selectedOptions[0].textContent}`);
+  if (busca) linhas.push(`Busca: “${busca}”`);
+  return linhas;
+}
+
+const periodoDoRanking = () => byId('ranking-period').textContent.split(', ')[0];
+
+const RELATORIOS = {
+  encargos: () => ({
+    titulo: 'Encargos', arquivo: 'encargos', info: filtrosDaTabela('encargos'), vazio: 'Nenhum encargo',
+    colunas: [{ titulo: 'Encargo', peso: 3 }, { titulo: 'Peso', num: true }, { titulo: 'Atribuições', num: true }, { titulo: 'Vigentes', num: true }],
+    linhas: filtered('encargos').map(row => ({ valores: [row.nome, pesoTexto(row), linkedAtribuicoes('encargos', row.id).length, vigentesOf(row.id).length] }))
+  }),
+  docentes: () => ({
+    titulo: 'Docentes', arquivo: 'docentes', info: filtrosDaTabela('docentes'), vazio: 'Nenhum docente',
+    colunas: [{ titulo: 'Docente', peso: 3 }, { titulo: 'SIAPE', peso: 1.1 }, { titulo: 'Colegiado', peso: 2 }, { titulo: 'Atribuições', peso: 1, num: true }],
+    linhas: filtered('docentes').map(row => ({ valores: [row.nome, row.siape || '—', row.colegiado, linkedAtribuicoes('docentes', row.id).length] }))
+  }),
+  atribuicoes: () => ({
+    titulo: 'Atribuições', arquivo: 'atribuicoes', info: filtrosDaTabela('atribuicoes'), vazio: 'Nenhuma atribuição', paisagem: true,
+    colunas: [{ titulo: 'Docente', peso: 2.4 }, { titulo: 'SIAPE', peso: 0.9 }, { titulo: 'Encargo', peso: 2.4 }, { titulo: 'Portaria', peso: 1.1 }, { titulo: 'Início', peso: 0.95 }, { titulo: 'Fim', peso: 0.95 }, { titulo: 'Situação', peso: 1 }, { titulo: 'Peso', peso: 0.7, num: true }],
+    linhas: filtered('atribuicoes').map(row => ({ valores: [docenteOf(row).nome, docenteOf(row).siape || '—', encargoOf(row).nome, row.portaria, dateLabel(row.inicio), dateLabel(row.fim), STATUS_LABEL[statusOf(row)], pesoTexto(encargoOf(row))] }))
+  }),
+  visitantes: () => ({
+    titulo: 'Visitantes', arquivo: 'visitantes', info: filtrosDaTabela('visitantes'), vazio: 'Nenhum visitante', paisagem: true,
+    colunas: [{ titulo: 'Visitante', peso: 2.2 }, { titulo: 'Usuário', peso: 1.2 }, { titulo: 'E-mail', peso: 2 }, { titulo: 'Docente', peso: 2.2 }, { titulo: 'Situação', peso: 0.9 }, { titulo: 'Acessos', peso: 0.8, num: true }, { titulo: 'Último acesso', peso: 1.5 }],
+    linhas: filtered('visitantes').map(row => ({ valores: [row.nome, row.usuario, row.email || '—', docenteOf(row)?.nome ?? 'Sem vínculo', row.situacao === 'ativo' ? 'Ativo' : 'Bloqueado', acessosOf(row.id).length, lastAccessOf(row.id) ? dateTimeLabel(lastAccessOf(row.id).entrada) : 'Nunca'] }))
+  }),
+  acessos: () => {
+    const period = readPeriod('acessos');
+    if (period.error) return { erro: period.error };
+    const rows = filtered('acessos');
+    return {
+      titulo: 'Relatório de acessos', arquivo: 'acessos', vazio: 'Nenhum acesso no período',
+      info: [`Período: ${byId('acessos-period').textContent}`, ...filtrosDaTabela('acessos')],
+      resumo: [['Acessos', String(rows.length)], ['Visitantes', String(new Set(rows.map(row => row.visitanteId)).size)]],
+      colunas: [{ titulo: 'Visitante', peso: 2.4 }, { titulo: 'Usuário', peso: 1.2 }, { titulo: 'Entrada', peso: 1.5 }, { titulo: 'Saída', peso: 1.5 }, { titulo: 'Duração', peso: 1.1, num: true }],
+      linhas: rows.map(row => ({ valores: [row.nome, row.usuario, dateTimeLabel(row.entrada), row.saida ? dateTimeLabel(row.saida) : 'Não registrada', durationLabel(row)] }))
+    };
+  },
+  ranking: () => {
+    const period = readPeriod('ranking');
+    if (period.error) return { erro: period.error };
+    const select = byId('ranking-colegiado');
+    const rows = rankingRows(period, select.value);
+    const ranked = rows.filter(row => row.total > 0);
+    const mineId = myDocente()?.id;
+    return {
+      titulo: 'Ranking de encargos', arquivo: 'ranking', vazio: 'Nenhum docente cadastrado',
+      info: [`Período: ${periodoDoRanking()}`, `Colegiado: ${select.value === 'todos' ? 'Todos' : select.selectedOptions[0].textContent}`],
+      resumo: [['Docentes', String(rows.length)], ['Pontuaram', String(ranked.length)], ['Total de pontos', textoNumero(ranked.reduce((sum, row) => sum + row.total, 0))]],
+      colunas: [{ titulo: 'Posição', peso: 0.75 }, { titulo: 'Docente', peso: 3 }, { titulo: 'SIAPE', peso: 1 }, { titulo: 'Colegiado', peso: 1.7 }, { titulo: 'Encargos', peso: 0.9, num: true }, { titulo: 'Pontos', peso: 0.9, num: true }],
+      linhas: rows.map(row => ({
+        valores: [row.total > 0 ? `${row.position}º` : '—', `${row.docente.nome}${row.docente.id === mineId ? ' (você)' : ''}`, row.docente.siape || '—', row.docente.colegiado, row.encargos.length, textoNumero(row.total)],
+        detalhe: row.encargos.map(item => `${item.encargo.nome} — Portaria ${item.portaria} — ${dateLabel(item.inicio)} a ${dateLabel(item.fim)} — peso ${pesoTexto(item.encargo)}`),
+        destaque: row.docente.id === mineId
+      })),
+      csvExtra: { titulo: 'Encargos no período', valores: rows.map(row => row.encargos.map(item => `${item.encargo.nome} (${pesoTexto(item.encargo)})`).join(' | ')) }
+    };
+  },
+  minhas: () => {
+    const docente = myDocente();
+    if (!docente) return { erro: 'O seu acesso não está ligado a um docente' };
+    const period = readPeriod('ranking');
+    if (period.error) return { erro: period.error };
+    const rows = minhasRows(docente, period);
+    const total = rows.reduce((sum, row) => sum + pesoOf(encargoOf(row)), 0);
+    return {
+      titulo: `Atribuições de ${docente.nome}`, arquivo: `atribuicoes-${docente.siape || 'docente'}`, vazio: 'Nenhuma atribuição no período',
+      info: [`Período: ${periodoDoRanking()}`],
+      resumo: [
+        ['SIAPE', docente.siape || '—'], ['Colegiado', docente.colegiado], ['Pontos no período', textoNumero(total)],
+        ['Posição geral', posicaoTexto(posicaoDe(docente, period))], ['No colegiado', posicaoTexto(posicaoDe(docente, period, normalized(docente.colegiado)))], ['Atribuições no período', String(rows.length)]
+      ],
+      colunas: [{ titulo: 'Encargo', peso: 3 }, { titulo: 'Portaria', peso: 1.2 }, { titulo: 'Início', peso: 1 }, { titulo: 'Fim', peso: 1 }, { titulo: 'Situação', peso: 1 }, { titulo: 'Peso', peso: 0.7, num: true }],
+      linhas: rows.map(row => ({ valores: [encargoOf(row).nome, row.portaria, dateLabel(row.inicio), dateLabel(row.fim), STATUS_LABEL[statusOf(row)], pesoTexto(encargoOf(row))] }))
+    };
+  }
+};
+
+function salvarArquivo(blob, nome) {
+  const url = URL.createObjectURL(blob);
+  const link = Object.assign(document.createElement('a'), { href: url, download: nome });
   document.body.appendChild(link);
   link.click();
   link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+function csvDoRelatorio(modelo) {
+  const celula = value => `"${String(value ?? '').replace(/"/g, '""')}"`;
+  const cabecalho = modelo.colunas.map(col => col.titulo);
+  const extra = modelo.csvExtra;
+  if (extra) cabecalho.push(extra.titulo);
+  const linhas = [
+    [modelo.titulo],
+    ...(modelo.info ?? []).map(texto => [texto]),
+    ...(modelo.resumo ?? []).map(([rotulo, valor]) => [`${rotulo}: ${valor}`]),
+    [],
+    cabecalho,
+    ...modelo.linhas.map((row, i) => (extra ? [...row.valores, extra.valores[i]] : row.valores))
+  ];
+  return new Blob([`\ufeff${linhas.map(linha => linha.map(celula).join(';')).join('\r\n')}\r\n`], { type: 'text/csv;charset=utf-8' });
+}
+
+function baixarRelatorio(tipo, formato) {
+  const modelo = RELATORIOS[tipo]?.();
+  if (!modelo) return;
+  if (modelo.erro) return notify(modelo.erro);
+  const agora = new Date();
+  modelo.geradoEm = `Gerado pelo ED em ${dateLabel(today())} às ${timeOf(agora.toISOString())} por ${session.nome}`;
+  const nome = `${modelo.arquivo}-ed-${today()}`;
+  try {
+    if (formato === 'pdf') salvarArquivo(gerarPdf(modelo), `${nome}.pdf`);
+    else salvarArquivo(csvDoRelatorio(modelo), `${nome}.csv`);
+  } catch (erro) {
+    console.error(erro);
+    return notify('Não foi possível gerar o arquivo');
+  }
+  notify(formato === 'pdf' ? 'PDF baixado' : 'Planilha baixada');
+}
+
+function montarBotoesBaixar() {
+  document.querySelectorAll('.download[data-report]').forEach(el => {
+    el.innerHTML = `<button type="button" class="button secondary download-button" aria-haspopup="true" aria-expanded="false">${ICON_BAIXAR}Baixar</button><div class="download-menu" role="menu" hidden><button type="button" role="menuitem" data-download="pdf">PDF</button><button type="button" role="menuitem" data-download="csv">Planilha (CSV)</button></div>`;
+  });
+}
+
+function fecharMenusBaixar() {
+  document.querySelectorAll('.download-menu:not([hidden])').forEach(menu => {
+    menu.hidden = true;
+    menu.previousElementSibling.setAttribute('aria-expanded', 'false');
+  });
+}
+
+function posicionarMenuBaixar() {
+  const menu = document.querySelector('.download-menu:not([hidden])');
+  if (!menu) return;
+  const botao = menu.previousElementSibling.getBoundingClientRect();
+  const largura = menu.offsetWidth;
+  const viewport = document.documentElement.clientWidth;
+  menu.style.left = `${Math.max(8, Math.min(botao.right - largura, viewport - largura - 8))}px`;
+  const abaixo = botao.bottom + 6;
+  menu.style.top = `${abaixo + menu.offsetHeight > window.innerHeight - 8 ? botao.top - menu.offsetHeight - 6 : abaixo}px`;
+}
+
+function alternarMenuBaixar(botao) {
+  const menu = botao.nextElementSibling;
+  const abrir = menu.hidden;
+  fecharMenusBaixar();
+  if (!abrir) return;
+  closeCalendar();
+  menu.hidden = false;
+  botao.setAttribute('aria-expanded', 'true');
+  posicionarMenuBaixar();
+  menu.querySelector('button').focus();
 }
 
 function openHelp() {
@@ -726,11 +911,6 @@ function openHelp() {
   byId('help-close').focus();
 }
 
-function printSection(className) {
-  document.body.classList.add(className);
-  window.print();
-}
-
 /* Sessão e acesso */
 
 function limparSessao() {
@@ -743,6 +923,7 @@ function limparSessao() {
   });
   senhaProvisoria = '';
   ['confirm-dialog', 'help-dialog', 'conta-dialog'].forEach(id => { if (byId(id).open) byId(id).close(); });
+  fecharMenusBaixar();
   history.replaceState(null, '', location.pathname + location.search);
 }
 
@@ -1053,10 +1234,6 @@ byId('visitantes-docenteId').addEventListener('change', event => {
   });
 });
 byId('ranking-colegiado').addEventListener('change', renderRanking);
-byId('ranking-print').addEventListener('click', () => printSection('print-ranking'));
-byId('acessos-print').addEventListener('click', () => printSection('print-acessos'));
-byId('acessos-export').addEventListener('click', exportAcessos);
-window.addEventListener('afterprint', () => document.body.classList.remove('print-ranking', 'print-acessos'));
 byId('login-form').addEventListener('submit', login);
 byId('setup-form').addEventListener('submit', createAdmin);
 byId('logout-button').addEventListener('click', logout);
@@ -1068,6 +1245,7 @@ byId('conta-cancelar').addEventListener('click', () => byId('conta-dialog').clos
 byId('conta-sair').addEventListener('click', logout);
 byId('conta-dialog').addEventListener('click', event => { if (event.target === event.currentTarget) event.currentTarget.close(); });
 byId('help-button').addEventListener('click', openHelp);
+byId('welcome-help').addEventListener('click', openHelp);
 byId('help-close').addEventListener('click', () => byId('help-dialog').close());
 byId('help-dialog').addEventListener('click', event => {
   if (event.target === event.currentTarget) return event.currentTarget.close();
@@ -1089,6 +1267,14 @@ byId('acessos-filter').addEventListener('change', () => renderKind('acessos'));
 
 document.addEventListener('click', event => {
   touchActivity();
+  const downloadButton = event.target.closest('.download-button');
+  if (downloadButton) return alternarMenuBaixar(downloadButton);
+  const downloadItem = event.target.closest('[data-download]');
+  if (downloadItem) {
+    fecharMenusBaixar();
+    return baixarRelatorio(downloadItem.closest('.download').dataset.report, downloadItem.dataset.download);
+  }
+  if (!event.target.closest('.download-menu')) fecharMenusBaixar();
   const calendarButton = event.target.closest('[data-calendar-for]');
   if (calendarButton) return toggleCalendar(calendarButton.dataset.calendarFor);
   const generate = event.target.closest('[data-gen-password]');
@@ -1143,9 +1329,17 @@ document.addEventListener('click', event => {
   if (action === 'delete') askDelete(kind, id);
 });
 
-document.addEventListener('keydown', event => { if (event.key === 'Escape') closeCalendar(); });
-window.addEventListener('resize', positionCalendar);
-window.addEventListener('scroll', positionCalendar, true);
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  closeCalendar();
+  const aberto = document.querySelector('.download-menu:not([hidden])');
+  if (aberto) {
+    fecharMenusBaixar();
+    aberto.previousElementSibling.focus();
+  }
+});
+window.addEventListener('resize', () => { positionCalendar(); fecharMenusBaixar(); });
+window.addEventListener('scroll', () => { positionCalendar(); posicionarMenuBaixar(); }, true);
 
 const dialog = byId('confirm-dialog');
 byId('confirm-cancel').addEventListener('click', () => dialog.close());
@@ -1157,9 +1351,11 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && session && Date.now() - lastReload > 30000) recarregar();
 });
 
-const gwLink = byId('gateway-link');
-if (gwLink && !['localhost', '127.0.0.1'].includes(location.hostname)) {
-  gwLink.href = `${location.protocol}//gateway.${location.hostname.replace(/^ed\./, '')}`;
+// Botões "Portal Gateway" (tela de entrada e topo): voltam à seleção de sistemas.
+if (!['localhost', '127.0.0.1'].includes(location.hostname)) {
+  const portal = `${location.protocol}//gateway.${location.hostname.replace(/^ed\./, '')}`;
+  ['gateway-link', 'welcome-portal'].forEach(id => { byId(id).href = portal; });
 }
 
+montarBotoesBaixar();
 iniciar();

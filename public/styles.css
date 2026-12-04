@@ -34,8 +34,10 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(
 .screen-reader{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 
 /* Boas-vindas */
-.welcome{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:56px 24px;background:var(--paper);border-top:8px solid var(--ink)}
-.welcome-inner{width:min(100%,1080px);display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:64px;align-items:center}
+.welcome{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:var(--paper)}
+.welcome-bar{flex-shrink:0;height:var(--header);display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 28px;background:var(--ink);color:#fff}
+.welcome-actions{display:flex;align-items:center;gap:8px}
+.welcome-inner{margin:auto;padding:48px 24px 64px;width:min(100%,1128px);display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:64px;align-items:center}
 .welcome h1{margin:0;color:var(--ink)}
 .wordmark-sigla{display:block;margin-left:-.075em;font-size:clamp(96px,17vw,200px);font-stretch:125%;font-weight:800;line-height:.86;letter-spacing:-.05em}
 .wordmark-nome{display:block;margin-top:14px;font-size:clamp(20px,2.4vw,28px);font-stretch:112%;font-weight:650;letter-spacing:-.01em;color:var(--graphite)}
@@ -74,11 +76,13 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(
 .help-button{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px 0 8px;border-radius:99px;border:1px solid #ffffff33;background:transparent;color:#dfe5ef;font-size:13px;font-weight:600}
 .help-button svg{width:17px;height:17px}
 .help-button:hover{background:#ffffff14;color:#fff}
+.portal-link{text-decoration:none}
+.portal-link svg{width:16px;height:16px}
 .header nav{height:100%;display:flex;align-items:stretch;gap:2px;min-width:0;overflow-x:auto;scrollbar-width:none}
-.header a{display:flex;align-items:center;padding:0 13px;border-bottom:3px solid transparent;border-top:3px solid transparent;color:#bcc5d6;font-weight:600;font-size:14px;text-decoration:none;transition:color .15s,border-color .15s}
-.header a:hover{color:#fff}
-.header a[aria-current="page"]{color:#fff;border-bottom-color:var(--amber)}
-.header a:focus-visible{outline-offset:-3px}
+.header nav a{display:flex;align-items:center;padding:0 13px;border-bottom:3px solid transparent;border-top:3px solid transparent;color:#bcc5d6;font-weight:600;font-size:14px;text-decoration:none;transition:color .15s,border-color .15s}
+.header nav a:hover{color:#fff}
+.header nav a[aria-current="page"]{color:#fff;border-bottom-color:var(--amber)}
+.header nav a:focus-visible{outline-offset:-3px}
 
 /* Estrutura geral */
 .main{max-width:1640px;margin:0 auto;padding:24px 28px 64px}
@@ -243,6 +247,28 @@ th[aria-sort] button{color:var(--ink)}
 .help-body li{margin-bottom:4px}
 .help-body strong{font-weight:650;color:var(--ink)}
 .heading-actions{display:flex;gap:8px;flex-wrap:wrap}
+.download{display:inline-flex}
+.download-button{display:inline-flex;align-items:center;gap:7px}
+.download-button svg{width:17px;height:17px}
+.download-button[aria-expanded="true"]{background:var(--wash);border-color:#c9d1cd}
+.download-menu{position:fixed;z-index:30;min-width:184px;padding:5px;display:grid;gap:1px;background:var(--sheet);border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 40px #0c173029}
+.download-menu button{border:0;background:none;text-align:left;padding:9px 12px;border-radius:6px;font-size:13.5px;font-weight:600;color:var(--ink)}
+.download-menu button:hover{background:var(--wash)}
+.download-menu button:focus-visible{outline-offset:-2px}
+
+/* Resumo do visitante */
+.resumo-panel{display:grid;grid-template-columns:minmax(240px,1fr) minmax(0,2.4fr);margin-bottom:20px}
+.resumo-quem{padding:18px 22px;display:flex;flex-direction:column;justify-content:center;gap:5px;min-width:0}
+.resumo-quem h2{margin:0;font-size:22px;font-stretch:108%;font-weight:760;letter-spacing:-.015em;line-height:1.15;overflow-wrap:anywhere}
+.resumo-meta{margin:0;font-size:13px;color:var(--muted)}
+.resumo-numeros{margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-left:1px solid var(--line-soft)}
+.resumo-numeros>div{padding:16px 18px;display:flex;flex-direction:column;justify-content:center;gap:7px;min-width:0}
+.resumo-numeros>div+div{border-left:1px solid var(--line-soft)}
+.resumo-numeros dt{font-size:12.5px;font-weight:650;color:var(--graphite)}
+.resumo-numeros dd{margin:0;display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 6px;font-size:32px;font-stretch:80%;font-weight:760;line-height:1;font-variant-numeric:tabular-nums}
+.resumo-numeros dd small{font-size:12.5px;font-stretch:100%;font-weight:600;color:var(--muted);line-height:1.3}
+.resumo-destaque dd{color:var(--amber-ink)}
+.resumo-sem{font-size:15px;font-stretch:100%;font-weight:600;color:var(--muted)}
 .item-status.ativo{background:#ebf6ee;border-color:#cbe6d3;color:#25663a}
 .item-status.bloqueado{background:#fcefef;border-color:#efd3d3;color:var(--danger)}
 .muted{color:var(--muted)}
@@ -279,6 +305,8 @@ dialog::backdrop{background:#0c173070}
 @media(max-width:1180px){
   .site-full{display:none}
   .cadastro-grid,.painel-grid.with-minhas{grid-template-columns:minmax(0,1fr)}
+  .resumo-panel{grid-template-columns:minmax(0,1fr)}
+  .resumo-numeros{border-left:0;border-top:1px solid var(--line-soft)}
 }
 @media(max-width:860px){
   .welcome-inner{grid-template-columns:minmax(0,1fr);gap:40px}
@@ -295,7 +323,18 @@ dialog::backdrop{background:#0c173070}
   .rank-detail{padding-left:84px}
 }
 @media(max-width:600px){
-  .welcome{padding:40px 22px}
+  .welcome-bar{padding:0 12px}
+  .welcome-inner{padding:32px 22px 48px}
+  .welcome-actions .portal-link{width:auto;padding:0 11px 0 8px}
+  .welcome-actions .portal-link span{display:inline}
+  .resumo-panel{margin-bottom:14px}
+  .resumo-quem{padding:14px}
+  .resumo-quem h2{font-size:19px}
+  .resumo-numeros{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .resumo-numeros>div{padding:12px 14px}
+  .resumo-numeros>div:nth-child(3){border-left:0}
+  .resumo-numeros>div:nth-child(n+3){border-top:1px solid var(--line-soft)}
+  .resumo-numeros dd{font-size:26px}
   .header-inner{height:var(--header);padding:0 14px;gap:18px}
   .site-name{font-size:18px}
   .role-badge,.user-label,.logout-button{display:none}
@@ -303,7 +342,7 @@ dialog::backdrop{background:#0c173070}
   .user-icon{display:block}
   .header-inner{gap:8px;padding:0 8px}
   .site-name{font-size:16px}
-  .header a{padding:0 5px;font-size:13px}
+  .header nav a{padding:0 5px;font-size:13px}
   .brand{gap:6px}
   .help-button{width:30px;padding:0;justify-content:center}
   .help-button span{display:none}
@@ -353,7 +392,7 @@ dialog::backdrop{background:#0c173070}
 /* Impressão */
 @media print{
   body,.panel{background:#fff}
-  .header,.welcome,.notice,.tools,.row-actions,.actions-col,.inline-form,.ranking-filters,#ranking-print,.heading-actions{display:none!important}
+  .header,.welcome,.notice,.tools,.row-actions,.actions-col,.inline-form,.ranking-filters,.heading-actions,.download,.download-menu{display:none!important}
   body.print-acessos #secao-visitantes,body.print-ranking #secao-minhas,.painel-filtros,.help-button{display:none!important}
   .painel-grid{display:block}
   .main{padding:0;max-width:none}
